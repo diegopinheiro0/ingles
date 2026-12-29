@@ -2,9 +2,12 @@
 
 Uso:
   python cambridge.py palavra [palavra ...]           → mostra o IPA US de cada palavra
-  python cambridge.py --conferir Guia_Ingles_Pronuncia.xlsx
+  python cambridge.py --conferir Guia_Ingles_Pronuncia.xlsx [palavra ...]
                                                      → compara o IPA da planilha com o Cambridge
+                                                       (com palavras: só elas, para conferir uma rodada)
 
+Código de saída: 0 = conferido sem divergência · 1 = há divergência · 2 = NÃO conferido, porque o site
+está bloqueado ou fora do ar (isso não quer dizer que a planilha está certa).
 Consultas ficam em cache em .cache_cambridge.json (não vai para o repositório).
 Na comparação, conta a vogal tônica e a posição da tônica; diferenças de ː, de pontos de sílaba
 e de t̬ (= ɾ no guia) são ignoradas.
@@ -15,12 +18,16 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
 BASE = "https://dictionary.cambridge.org/dictionary/english/"
 CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".cache_cambridge.json")
 UA = {"User-Agent": "Mozilla/5.0 (guia-pronuncia)"}
+
+class SemAcesso(Exception):
+    """O site não respondeu: rede bloqueada, fora do ar ou recusando a consulta."""
 
 def _cache():
     try:
@@ -33,7 +40,7 @@ def _limpa_ipa(frag):
     return html.unescape(re.sub(r"<[^>]+>", "", frag)).strip()
 
 def buscar(palavra, cache=None):
-    """Lista de IPAs US (sem barras) da página da palavra; [] se não houver."""
+    """Lista de IPAs US (sem barras) da página da palavra; [] se a página não existir. Sem rede: SemAcesso."""
     cache = _cache() if cache is None else cache
     chave = palavra.lower().strip()
     if chave in cache:
@@ -44,9 +51,12 @@ def buscar(palavra, cache=None):
         with urllib.request.urlopen(req, timeout=25) as r:
             final = r.geturl()
             pagina = r.read().decode("utf-8", "replace")
-    except Exception as e:  # rede bloqueada, 404 etc.
-        print(f"  ! {palavra}: {e}", file=sys.stderr)
-        return []
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return []
+        raise SemAcesso(f"o site respondeu {e.code}") from e
+    except OSError as e:  # rede bloqueada, tempo esgotado, DNS
+        raise SemAcesso(str(e)) from e
     ipas = []
     if final.rstrip("/").endswith("/english"):  # palavra não encontrada: redireciona para a busca
         ipas = []
@@ -102,11 +112,17 @@ def compativel(guia, camb):
         return False, "posição da tônica"
     return True, ""
 
-def conferir(xlsx):
+def conferir(xlsx, so=()):
     from openpyxl import load_workbook
     wb = load_workbook(xlsx, data_only=True)
     itens = [("Palavras", r[0], r[2], r[3], r[4]) for r in wb["Palavras"].iter_rows(min_row=2, values_only=True) if r[2]]
     itens += [("Falsos", "", r[1], r[2], r[3]) for r in wb["Falsos cognatos"].iter_rows(min_row=2, values_only=True) if r[1]]
+    if so:
+        alvo = {p.lower().strip() for p in so}
+        itens = [it for it in itens if it[2].lower().strip() in alvo]
+        fora = alvo - {it[2].lower().strip() for it in itens}
+        if fora:
+            print("  FORA DA PLANILHA:", ", ".join(sorted(fora)))
     cache, div, sem = _cache(), [], []
     for aba, grupo, palavra, pron, ipa in itens:
         chave = re.sub(r"\(.*?\)", "", palavra).strip()
@@ -118,6 +134,8 @@ def conferir(xlsx):
         motivos = [compativel(ipa, c) for c in camb]
         if not any(ok for ok, _ in motivos):
             div.append(f"{palavra} ({grupo or aba}): {pron} /{ipa}/ × Cambridge US /{' | '.join(camb)}/ [{motivos[0][1]}]")
+    if so and not itens:
+        sys.exit("Nenhuma das palavras está na planilha: nada foi conferido.")
     print(f"{len(itens)} entradas conferidas, {len(div)} divergência(s), {len(sem)} sem página no Cambridge")
     for d in div:
         print("  DIVERGE ", d)
@@ -128,8 +146,14 @@ def conferir(xlsx):
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    if sys.argv[1] == "--conferir":
-        conferir(sys.argv[2])
-    else:
+    try:
+        if sys.argv[1] == "--conferir":
+            if len(sys.argv) < 3:
+                sys.exit(__doc__)
+            sys.exit(1 if conferir(sys.argv[2], sys.argv[3:]) else 0)
         for p in sys.argv[1:]:
-            print(p, "→", " | ".join(f"/{i}/" for i in buscar(p)) or "não encontrada")
+            print(p, "→", " | ".join(f"/{i}/" for i in buscar(p)) or "sem página no Cambridge")
+    except SemAcesso as e:
+        print(f"NÃO CONFERIDO: sem acesso ao Cambridge ({e}).\n"
+              f"Abrir a página por outra ferramenta de leitura da web: {BASE}<palavra> (IPA ao lado do ícone US).", file=sys.stderr)
+        sys.exit(2)

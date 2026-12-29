@@ -10,6 +10,8 @@ novos.json — cada chave é o nome de uma aba; cada item usa os nomes das colun
   "Falsos cognatos": [...], "Pares mínimos": [...], "Contrastes": [...], "Teste": [...]
 }
 Coluna ausente no item fica vazia; Status vazio vira "treinar".
+Item já cadastrado (mesma palavra no mesmo grupo, mesmo falso cognato, mesma chave de grupo) ou grupo
+inexistente: nada é gravado. Palavra que já existe em OUTRO grupo entra, com aviso.
 """
 import json
 import sys
@@ -17,9 +19,47 @@ from copy import copy
 
 from openpyxl import load_workbook
 
+CHAVE = {"Palavras": ("Grupo", "Palavra"), "Falsos cognatos": ("Palavra",), "Grupos": ("Chave",), "Contrastes": ("Contraste",)}
+
+def norm(v):
+    return str(v or "").strip().lower()
+
+def existentes(ws):
+    cab = [c.value for c in ws[1]]
+    return [dict(zip(cab, r)) for r in ws.iter_rows(min_row=2, values_only=True) if any(v not in (None, "") for v in r)]
+
+def checar(wb, novos):
+    """Problemas que impedem a gravação; avisos vão direto para a tela."""
+    problemas = []
+    for aba, campos in CHAVE.items():
+        if aba not in novos or aba not in wb.sheetnames:
+            continue
+        vistos = {tuple(norm(l.get(c)) for c in campos) for l in existentes(wb[aba])}
+        for it in novos[aba]:
+            k = tuple(norm(it.get(c)) for c in campos)
+            if not all(k):
+                problemas.append(f"{aba}: item sem {' ou '.join(campos)}: {it}")
+            elif k in vistos:
+                problemas.append(f"{aba}: '{' / '.join(k)}' já existe ou está repetido no JSON")
+            vistos.add(k)
+    if novos.get("Palavras"):
+        atuais = existentes(wb["Palavras"])
+        grupos = {norm(l["Chave"]) for l in existentes(wb["Grupos"])} | {norm(g.get("Chave")) for g in novos.get("Grupos", [])}
+        for it in novos["Palavras"]:
+            if norm(it.get("Grupo")) and norm(it.get("Grupo")) not in grupos:
+                problemas.append(f"Palavras: grupo '{it.get('Grupo')}' não existe (palavra '{it.get('Palavra')}')")
+            for l in atuais:
+                if norm(l["Palavra"]) == norm(it.get("Palavra")) and norm(l["Grupo"]) != norm(it.get("Grupo")):
+                    print(f"AVISO: '{it['Palavra']}' já está no grupo {l['Grupo']} como {l['Pronúncia']}")
+    return problemas
+
 def main(xlsx, novos_json, out):
     wb = load_workbook(xlsx)
-    novos = json.load(open(novos_json, encoding="utf-8"))
+    with open(novos_json, encoding="utf-8") as f:
+        novos = json.load(f)
+    problemas = checar(wb, novos)
+    if problemas:
+        sys.exit("Nada foi gravado:\n  " + "\n  ".join(problemas))
     for aba, itens in novos.items():
         if aba not in wb.sheetnames:
             sys.exit(f"Aba inexistente: {aba}")

@@ -1,14 +1,18 @@
 # Guia de pronúncia de inglês (Diego)
 
 Objetivo: pronunciar corretamente em **inglês americano**. O guia cresce com conteúdo que o Diego
-encontra na internet. As mesmas regras estão na skill `guia-pronuncia` (repositório `skills`).
+encontra na internet. O fluxo completo está na skill `guia-pronuncia` deste repositório
+(`.claude/skills/guia-pronuncia`): usar essa, não a cópia da conta (`anthropic-skills:guia-pronuncia`), que pode
+estar antiga. Os scripts e o `NOTACAO.md` da skill são atalhos para os arquivos da raiz: editar só os da raiz.
+Melhoria na skill: fazer no repositório `skills` e copiar para cá.
 
 ## Consulta de pronúncia
 
 Referência oficial do guia: **Cambridge Dictionary** — https://dictionary.cambridge.org/pt/dicionario/ingles-portugues/
 (página da palavra: `https://dictionary.cambridge.org/pt/dicionario/ingles-portugues/<palavra>`, ex.: `https://dictionary.cambridge.org/pt/dicionario/ingles-portugues/chocolate`). Usar sempre a pronúncia **US**
 (ícone "US" na página). Consultar antes de incluir palavra nova e sempre que uma fonte
-(post, vídeo) divergir do guia. Consulta rápida: `python cambridge.py palavra`. Sem acesso ao site, dizer que não foi possível conferir.
+(post, vídeo) divergir do guia. Consulta rápida: `python cambridge.py palavra`. Se o script disser "NÃO CONFERIDO"
+(rede bloqueada), abrir a página pela ferramenta de leitura da web; se nem assim abrir, dizer que não foi conferido.
 Áudio em contexto real: Youglish (https://youglish.com, opção US).
 
 ## Regras
@@ -27,8 +31,9 @@ Referência oficial do guia: **Cambridge Dictionary** — https://dictionary.cam
 pip install -r requirements.txt
 python adicionar.py Guia_Ingles_Pronuncia.xlsx novos.json   # formato no topo do script
 python validar.py Guia_Ingles_Pronuncia.xlsx                # zero erros antes de seguir
-python cambridge.py --conferir Guia_Ingles_Pronuncia.xlsx   # divergências com o Cambridge US
+python cambridge.py --conferir Guia_Ingles_Pronuncia.xlsx bread head   # só as palavras da rodada
 python gerar_pdf.py Guia_Ingles_Pronuncia.xlsx
+python editar.py Guia_Ingles_Pronuncia.xlsx "work" Status=dominada     # correção pontual ou status
 ```
 
 Commit da planilha e do PDF juntos, com mensagem dizendo o que entrou e de qual fonte.
