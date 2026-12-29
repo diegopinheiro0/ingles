@@ -61,7 +61,7 @@ se a Legenda mudar, atualize aqui também.
 
 ## IPA e conferência
 
-- Sempre conferir no Cambridge US antes de incluir: `python cambridge.py palavra` (ou o site). Depois de qualquer rodada, `python cambridge.py --conferir Guia_Ingles_Pronuncia.xlsx` e tratar cada divergência.
+- Sempre conferir no Cambridge US antes de incluir: `python cambridge.py palavra` (ou o site). Depois de cada rodada, `python cambridge.py --conferir Guia_Ingles_Pronuncia.xlsx <palavras da rodada>` e tratar cada divergência. "NÃO CONFERIDO" = site sem acesso, não é aprovação.
 - Fonte (post, vídeo, CMU) que divergir do Cambridge US: vale o Cambridge US.
 
 - Padrão Cambridge Dictionary, opção **US**, sem as barras (o PDF acrescenta).
