@@ -34,7 +34,12 @@ python validar.py Guia_Ingles_Pronuncia.xlsx                # zero erros antes d
 python cambridge.py --conferir Guia_Ingles_Pronuncia.xlsx bread head   # só as palavras da rodada
 python gerar_pdf.py Guia_Ingles_Pronuncia.xlsx
 python editar.py Guia_Ingles_Pronuncia.xlsx "work" Status=dominada     # correção pontual ou status
+python gerar_treino.py Guia_Ingles_Pronuncia.xlsx treino.html          # publicar por cima do mesmo artifact
 ```
+
+Página de treino (privada do Diego): https://claude.ai/artifact/JSdgtmk7S6CMgdkMjfbi3L. O progresso fica no banco dela;
+"como está meu inglês?" = ler a coleção `prog` e rodar `sincronizar_treino.py` (ver a skill). Mudou `treino_modelo.html`
+ou a planilha: gerar e publicar de novo no mesmo link. Não versionar o progresso (repositório público).
 
 Commit da planilha e do PDF juntos, com mensagem dizendo o que entrou e de qual fonte.
 O Diego autorizou gravar direto no `main`.

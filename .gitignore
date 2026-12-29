@@ -1,2 +1,4 @@
 .cache_cambridge.json
 __pycache__/
+progresso*.json*
+treino.html

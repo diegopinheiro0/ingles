@@ -103,7 +103,8 @@ def simple_table(header, data, widths, header_style="headsm"):
 def word_cells(w):
     if not w:
         return ["", "", ""]
-    return [p(w["Palavra"], "cellb"), p(w["Pronúncia"]), p(f"/{w['IPA (EUA)']}/" if w["IPA (EUA)"] else "", "ipa")]
+    feita = " ✓" if w.get("Status") == "dominada" else ""
+    return [p(w["Palavra"] + feita, "cellb"), p(w["Pronúncia"]), p(f"/{w['IPA (EUA)']}/" if w["IPA (EUA)"] else "", "ipa")]
 
 def card(g, words):
     cw = [27 * mm, 34 * mm, 29 * mm] * 2

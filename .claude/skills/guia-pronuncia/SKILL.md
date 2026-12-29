@@ -1,6 +1,6 @@
 ---
 name: guia-pronuncia
-description: "Ative para MANTER o guia pessoal de pronúncia de inglês americano do Diego (planilha Guia_Ingles_Pronuncia.xlsx → PDF): incluir palavras, padrões, falsos cognatos ou pares mínimos vindos de vídeo, post, imagem ou lista; corrigir pronúncia ou IPA já cadastrados; marcar palavras como dominadas; regenerar o PDF; validar a planilha. Gatilhos: 'adiciona no guia de inglês', 'coloca essas palavras na tabela de pronúncia', 'vi esse vídeo sobre pronúncia', 'atualiza o guia', 'gera o PDF do guia', 'falso cognato novo', 'essa pronúncia está certa no guia?', 'marca como dominada', ou quando anexar a planilha Guia_Ingles_Pronuncia. NÃO ative para: traduzir ou revisar texto em inglês (e-mail, ata, proposta), gramática ou vocabulário fora do guia, dúvida isolada de pronúncia sem pedido de incluir no guia (responder direto e oferecer incluir), planilhas de trabalho (planilhas), treino ou dieta (recomposicao-corporal)."
+description: "Ative para MANTER e TREINAR o guia pessoal de pronúncia de inglês americano do Diego (planilha Guia_Ingles_Pronuncia.xlsx → PDF e página de treino): incluir palavras, falsos cognatos ou pares mínimos vindos de vídeo, post, imagem ou lista; corrigir pronúncia ou IPA; marcar como dominada; gerar o PDF; abrir o treino e ver o progresso. Gatilhos: 'adiciona no guia de inglês', 'coloca essas palavras na tabela de pronúncia', 'vi esse vídeo sobre pronúncia', 'quero treinar inglês', 'me testa', 'como está meu inglês?', 'atualiza o guia', 'gera o PDF do guia', 'falso cognato novo', 'essa pronúncia está certa no guia?', 'marca como dominada', ou quando anexar a planilha Guia_Ingles_Pronuncia. NÃO ative para: traduzir ou revisar texto em inglês (e-mail, ata, proposta), gramática ou vocabulário fora do guia, dúvida isolada de pronúncia sem pedido de incluir no guia (responder direto e oferecer incluir), planilhas de trabalho (planilhas), treino ou dieta (recomposicao-corporal)."
 ---
 
 # Guia de pronúncia de inglês: manutenção
@@ -45,6 +45,23 @@ repositório aberto, usar os da raiz.
 | Teste | Frase em português, Opção a, Opção b, Gabarito (a/b) |
 
 Ordem no PDF = ordem das seções (coluna Ordem); grupos e palavras saem na ordem das linhas.
+
+## Treino e progresso
+
+Página de treino (cartões, ouvido com pares mínimos, falsos cognatos, progresso):
+**https://claude.ai/artifact/JSdgtmk7S6CMgdkMjfbi3L** (privada do Diego; abre no celular). A palavra
+volta depois de 1, 3 e 7 dias; 4 acertos seguidos = dominada; erro volta do zero.
+
+| Pedido | O que fazer |
+|---|---|
+| "quero treinar", "me testa" | Mandar o link em uma linha. Se ele quiser treinar no chat: 10 palavras sem a pronúncia, ele fala em voz alta, mandar a resposta, ele diz quais errou |
+| "como está meu inglês?" | Ler a coleção `prog` do banco da página (ferramenta de dados de artifacts), salvar em JSON e rodar `python scripts/sincronizar_treino.py Guia_Ingles_Pronuncia.xlsx progresso.json`: resume, aponta as mais difíceis e leva as dominadas para o Status. Responder com 3 linhas e uma sugestão de som para a semana |
+| Entrou ou mudou palavra | `python scripts/gerar_treino.py Guia_Ingles_Pronuncia.xlsx treino.html` e publicar por cima do **mesmo** artifact. O progresso fica no banco e não se perde |
+
+- O áudio é a voz americana do aparelho: serve para treinar o ouvido, não para decidir pronúncia
+  (isso é o Cambridge US). O acerto é marcado por ele; o Claude não ouve a fala e não finge avaliar.
+- Sem as ferramentas de artifact na sessão: dizer isso e mandar só o link.
+- Não versionar `progresso.json` nem `treino.html`: o repositório é público.
 
 ## Notação
 
@@ -91,7 +108,7 @@ erro mais comum é trocar WÂRK (work) por "UÓR" e WÁK (walk) por "UÓK".
 8. **Gerar o PDF.** `python scripts/gerar_pdf.py Guia_Ingles_Pronuncia.xlsx`. Precisa de
    openpyxl, reportlab e de uma fonte com IPA (DejaVu Sans; o script procura no sistema e na
    pasta do script).
-9. **Entregar.** Planilha e PDF atualizados, com resumo curto: quantas palavras e grupos
+9. **Entregar.** Planilha, PDF e página de treino atualizados ("Treino e progresso"), com resumo curto: quantas palavras e grupos
    entraram, em que seção e o que ficou sem conferir. Entregar conforme a tabela de "Onde está o
    estado".
 
@@ -112,10 +129,13 @@ erro mais comum é trocar WÂRK (work) por "UÓR" e WÁK (walk) por "UÓK".
 - [ ] Tônica conferida nas palavras de 2 ou mais sílabas.
 - [ ] Grupo novo com todos os campos e frase usando palavras do grupo.
 - [ ] PDF regenerado da planilha final (não de uma versão intermediária).
+- [ ] Página de treino republicada no mesmo link.
 - [ ] Commit no `main` feito, ou instrução de substituir os arquivos (chat sem repositório).
 
 # Histórico
 
+- v1.3 (dez/2026): página de treino com repetição espaçada, ouvido e falsos cognatos; `gerar_treino.py` e
+  `sincronizar_treino.py`; modo de treino no chat; PDF marca as dominadas com ✓.
 - v1.2 (dez/2026): entrega por ambiente (com o repositório, grava direto no `main`); notação só em
   `references/notacao.md`; `cambridge.py` separa "sem acesso ao site" de "sem divergência" e confere só a
   rodada; `adicionar.py` recusa duplicada; `editar.py` para status e correções.

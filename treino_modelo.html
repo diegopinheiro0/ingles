@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Treino de pronúncia</title>
+<meta name="claude:search" content="Página de treino de pronúncia de inglês americano, com cartões de palavras, áudio, pares mínimos para treinar o ouvido e falsos cognatos. A pessoa ouve, fala em voz alta, vê a resposta e marca se acertou; as palavras voltam em intervalos crescentes. Visual de placa verde de estrada americana. Parecido com Anki ou flashcards.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111416);--ink:light-dark(#14181a,#f1f4f2);--dim:light-dark(#50595d,#aab4b0);--line:light-dark(#cfd6d3,#39413e);--sign:light-dark(#00693e,#00583a);--warn:#ffcd00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Overpass,"Segoe UI",sans-serif;overflow-x:clip}
+main{max-width:760px;margin:auto;padding:16px 16px 48px}
+h1{font-size:22px;line-height:1.2;margin:4px 0 12px}h2{font-size:22px;margin:28px 0 8px}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+button,select{font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;min-height:46px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px;cursor:pointer}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+nav button{font-size:14px;padding:8px 2px}nav [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select{width:100%;margin-bottom:12px}
+.sign{background:var(--sign);color:#fff;border-radius:18px;padding:8px}
+.sign>div{border:3px solid #fff;border-radius:12px;padding:22px 14px;min-height:270px;display:grid;align-content:center;justify-items:center;text-align:center;gap:6px}
+.word{font-weight:800;font-size:clamp(38px,11vw,72px);line-height:1.05;overflow-wrap:anywhere}
+.pron{font-weight:800;font-size:clamp(24px,6vw,34px);line-height:1.2}.ipa{font-size:20px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.row>*{flex:1 1 130px}
+.go{background:var(--warn);border-color:var(--warn);color:#14181a}
+.warn{background:var(--warn);color:#14181a;border-radius:8px;padding:12px 14px;margin-top:12px}
+p{margin:8px 0}.dim{color:var(--dim)}a{color:inherit}
+.links{display:flex;gap:18px;margin-top:10px}.links a{padding:10px 0}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:2px 10px;margin:12px 0}.bar i{grid-column:1/-1;height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar b{display:block;height:100%;background:var(--sign)}.bar span:nth-child(2){text-align:right}
+.big{font-weight:800;font-size:48px;line-height:1}
+#aviso:empty{display:none}
+</style></head><body><main>
+<h1>Treino de pronúncia</h1>
+<nav id="nav" aria-label="Modos"><button data-m="palavras">Palavras</button><button data-m="ouvido">Ouvido</button><button data-m="falsos">Falsos</button><button data-m="progresso">Progresso</button></nav>
+<select id="filtro" aria-label="Escolher o som"></select>
+<p id="aviso" class="warn" role="status"></p>
+<section id="tela" aria-live="polite"><p>Carregando seu progresso…</p></section>
+</main>
+<script type="application/json" id="dados">/*DADOS*/</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('dados').textContent),$=i=>document.getElementById(i),tela=$('tela');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const DIAS=[0,1,3,7,21],META=4,RODADA=10,G=Object.fromEntries(D.grupos.map(g=>[g.k,g]));
+const dia=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const mistura=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let db=null,P={},modo='palavras',fila=[],pos=0,certas=0,erradas=[],aberto=false,par=null;
+
+// ---- áudio: voz americana do próprio aparelho
+const S=window.speechSynthesis;let voz=null;
+const achaVoz=()=>{const v=(S?.getVoices()||[]).filter(x=>/^en[-_]US/i.test(x.lang));voz=v.find(x=>/natural|enhanced|premium|google us|samantha/i.test(x.name))||v[0]||null};
+if(S){achaVoz();S.addEventListener?.('voiceschanged',achaVoz)}
+const fala=(t,r=.95)=>{if(!S)return;S.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';if(voz)u.voice=voz;u.rate=r;S.speak(u)};
+
+// ---- progresso
+const st=x=>P[x.id]||(x.dom?{s:META,dom:true,n:0,e:0,due:''}:null);
+const salva=(x,ok)=>{const a=st(x)||{s:0,n:0,e:0},s=ok?a.s+1:0;
+  const n={w:x.w,t:x.t,s,n:(a.n||0)+1,e:(a.e||0)+(ok?0:1),dom:s>=META,due:dia(DIAS[Math.min(s,DIAS.length-1)]),em:dia()};P[x.id]=n;
+  if(db)db.doc('prog/'+x.id).set(n).catch(()=>aviso('A última resposta não foi salva. Confira a internet.'))};
+const aviso=t=>{$('aviso').textContent=t};
+const monta=()=>{const base=modo==='falsos'?D.falsos:D.palavras.filter(x=>!$('filtro').value||x.g.includes($('filtro').value)),h=dia();
+  const vivos=base.filter(x=>!st(x)?.dom),rev=mistura(vivos.filter(x=>st(x)&&st(x).due<=h)),nov=mistura(vivos.filter(x=>!st(x))).sort((a,b)=>a.p-b.p);
+  fila=[...rev,...nov].slice(0,RODADA);pos=certas=0;erradas=[];aberto=false};
+
+// ---- telas
+// o que a voz lê e o que os links procuram: sem o parêntese; substantivo e verbo ganham artigo/"to" para a tônica sair certa
+const puro=x=>x.w.replace(/\s*\(.*?\)/g,'').trim();
+const dito=x=>/\(subst/.test(x.w)?(/^[aeiou]/i.test(x.w)?'an ':'a ')+puro(x):/\(verbo/.test(x.w)?'to '+puro(x):puro(x);
+const links=w=>`<div class="links"><a href="https://dictionary.cambridge.org/pt/dicionario/ingles-portugues/${encodeURIComponent(w.replace(/ /g,'-'))}">Cambridge</a><a href="https://youglish.com/pronounce/${encodeURIComponent(w)}/english/us">Em vídeos (Youglish)</a></div>`;
+const som=S?'<button data-a="ouvir">Ouvir</button><button data-a="lento">Ouvir devagar</button>':'';
+const fim=()=>{tela.innerHTML=`<div class="sign"><div>${fila.length?`<span class="word">${certas} de ${fila.length}</span><span>${certas===fila.length?'Rodada perfeita.':'As que você errou voltam na próxima rodada.'}</span>`:'<span class="pron">Nada para revisar hoje</span><span>Escolha outro som ou volte amanhã.</span>'}</div></div>${erradas.length?`<h2>Para repetir em voz alta</h2>${erradas.map(x=>`<p><b>${esc(x.w)}</b> ${esc(x.r)}</p>`).join('')}`:''}<div class="row"><button class="go" data-a="nova">Nova rodada</button></div>`};
+const cartao=()=>{const x=fila[pos];if(!x)return fim();const g=x.g&&G[$('filtro').value&&x.g.includes($('filtro').value)?$('filtro').value:x.g[0]];
+  const conta=`<p class="dim">${pos+1} de ${fila.length}. `;
+  if(modo==='falsos'){tela.innerHTML=conta+`O que esta palavra significa?</p><div class="sign"><div><span class="word">${esc(x.w)}</span>${aberto?`<span class="pron">${esc(x.r)}</span><span class="ipa">/${esc(x.i)}/</span>`:''}</div></div>`+
+    (aberto?`<p><b>${x.ok?'Certo.':'Não é essa.'}</b> <b>${esc(x.w)}</b> significa <b>${esc(x.sig)}</b>. Para dizer “${esc(x.par)}”, use <b>${esc(x.diz)}</b>.</p><p lang="en">${esc(x.f)}</p><div class="row">${som}<button class="go" data-a="prox">Próxima</button></div>`
+    :`<div class="row">${x.op.map(o=>`<button data-a="op" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`);return}
+  tela.innerHTML=conta+`Fale em voz alta e depois confira.</p><div class="sign"><div><span class="word" lang="en">${esc(x.w)}</span>${aberto?`<span class="pron">${esc(x.r)}</span><span class="ipa">/${esc(x.i)}/</span>`:''}</div></div>`+
+   (aberto?`<div class="row"><button data-a="errei">Errei</button><button class="go" data-a="acertei">Acertei</button></div><div class="row">${som}</div>${g?`<div class="warn"><b>${esc(g.n)} = ${esc(g.s)}</b><br>Erro comum: ${esc(g.e)}</div><p lang="en">${esc(g.f)}</p>${S?'<div class="row"><button data-a="frase">Ouvir a frase</button></div>':''}`:''}${links(puro(x))}`
+   :`<div class="row"><button class="go" data-a="ver">Ver a pronúncia</button></div>`)};
+const novoPar=()=>{const r=D.pares[Math.floor(Math.random()*D.pares.length)];par={r,c:Math.floor(Math.random()*r.p.length),v:null}};
+const ouvido=()=>{if(!S){tela.innerHTML='<p>Este aplicativo não tem voz em inglês. Abra a página no navegador (Chrome, Edge ou Safari) para treinar o ouvido.</p>';return}
+  if(!par)novoPar();const {r,c,v}=par;tela.innerHTML=`<p class="dim">Toque em Ouvir e escolha a palavra que você escutou.</p><div class="sign"><div><span>${esc(r.c)}</span><span class="word" lang="en">${v===null?'?':esc(r.p[c][0])}</span>${v===null?'':`<span class="pron">${v===c?'Isso mesmo':'Era outra: você marcou '+esc(r.p[v][0])}</span>`}</div></div><div class="row"><button class="${v===null?'go':''}" data-a="tocar">Ouvir</button></div><div class="row">${r.p.map((q,i)=>`<button data-a="par" data-v="${i}">${esc(q[0])}${v===null?'':'<br>'+esc(q[1])}</button>`).join('')}</div>${v===null?'':`<p>${esc(r.d)}</p><div class="row"><button class="go" data-a="outro">Próximo par</button></div>`}`};
+const progresso=()=>{const t=[...D.palavras,...D.falsos],dom=t.filter(x=>st(x)?.dom).length,vis=t.filter(x=>P[x.id]).length,hoje=t.filter(x=>P[x.id]?.em===dia()).length;
+  const dif=t.filter(x=>P[x.id]?.e).sort((a,b)=>P[b.id].e-P[a.id].e).slice(0,8);
+  const gs=D.grupos.map(g=>{const w=D.palavras.filter(x=>x.g.includes(g.k));return{n:g.n,t:w.length,d:w.filter(x=>st(x)?.dom).length,v:w.filter(x=>P[x.id]).length}}).filter(g=>g.t).sort((a,b)=>b.d/b.t-a.d/a.t||b.v/b.t-a.v/a.t);
+  tela.innerHTML=`<div class="sign"><div><span class="word">${dom}</span><span>dominadas de ${t.length}</span><span>${vis} já treinadas, ${hoje} hoje</span></div></div><p class="dim">Uma palavra fica dominada com ${META} acertos seguidos em dias espaçados (1, 3 e 7 dias depois).</p>${dif.length?`<h2>As mais difíceis</h2>${dif.map(x=>`<p><b>${esc(x.w)}</b> ${esc(x.r)} <span class="dim">${P[x.id].e} ${P[x.id].e>1?'erros':'erro'}</span></p>`).join('')}`:''}<h2>Por som</h2>${gs.map(g=>`<div class="bar"><span>${esc(g.n)}</span><span>${g.d} de ${g.t}</span><i><b style="width:${100*g.d/g.t}%"></b></i></div>`).join('')}`};
+const pinta=()=>{document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===modo));$('filtro').hidden=modo!=='palavras';({palavras:cartao,falsos:cartao,ouvido,progresso})[modo]()};
+const passa=ok=>{const x=fila[pos];salva(x,ok);ok?certas++:erradas.push(x)};
+
+$('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;modo=b.dataset.m;par=null;if(db)aviso('');monta();pinta()};
+$('filtro').innerHTML='<option value="">Todos os sons, prioridade alta primeiro</option>'+D.grupos.map(g=>`<option value="${esc(g.k)}">${esc(g.n)} = ${esc(g.s)}</option>`).join('');
+$('filtro').onchange=()=>{monta();pinta()};
+tela.onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=fila[pos],a=b.dataset.a;
+  if(a==='ouvir')return fala(dito(x));if(a==='lento')return fala(dito(x),.55);if(a==='frase')return fala(G[x.g.includes($('filtro').value)?$('filtro').value:x.g[0]].f,.9);
+  if(a==='tocar')return fala(par.r.p[par.c][0],.85);
+  if(a==='ver'){aberto=true;fala(dito(x))}
+  if(a==='acertei'||a==='errei'){passa(a==='acertei');pos++;aberto=false}
+  if(a==='op'){x.ok=b.dataset.v===x.sig;passa(x.ok);aberto=true}
+  if(a==='prox'){pos++;aberto=false;if(db)aviso('')}
+  if(a==='par'&&par.v===null){par.v=+b.dataset.v;fala(par.r.p[par.c][0],.85)}
+  if(a==='outro'){novoPar();fala(par.r.p[par.c][0],.85)}
+  if(a==='nova'){monta()}
+  pinta()};
+
+const comeca=()=>{monta();pinta()};
+(async()=>{let pronto=false;const semDb=()=>{if(pronto)return;pronto=true;aviso('Sem acesso ao progresso salvo: as respostas desta vez não serão guardadas. Recarregue a página para tentar de novo.');comeca()};
+  const t=setTimeout(semDb,10000);
+  try{const d=await window.claude?.use?.('db');if(!d)throw 0;const lido={};let q=await d.collection('prog').limit(1000).get();q.docs.forEach(s=>{lido[s.id]=s.data()});
+    if(pronto)return;clearTimeout(t);pronto=true;db=d;P=lido;comeca()}
+  catch{clearTimeout(t);semDb()}})();
+}
+</script></body></html>

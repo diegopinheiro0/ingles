@@ -1,0 +1,1 @@
+../../../../sincronizar_treino.py

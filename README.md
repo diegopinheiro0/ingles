@@ -13,6 +13,8 @@ Repositório para expandir o estudo de inglês (foco em pronúncia americana).
 | `cambridge.py` | Consulta o IPA americano no Cambridge e confere a planilha inteira. |
 | `adicionar.py` | Acrescenta linhas aprovadas à planilha a partir de um JSON. |
 | `editar.py` | Muda status, pronúncia ou IPA de uma palavra já cadastrada. |
+| `gerar_treino.py` | Gera a página de treino a partir da planilha (usa `treino_modelo.html`). |
+| `sincronizar_treino.py` | Traz o progresso do treino para a coluna Status. |
 | `NOTACAO.md` | Regras da notação de pronúncia. |
 | `CLAUDE.md` | Instruções para o Claude manter o guia. |
 
